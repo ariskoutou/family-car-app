@@ -48,36 +48,6 @@ def index():
         reason = request.form.get('reason')
 
         conn = get_db_connection()
-        # Παίρνουμε μόνο τα ΕΓΚΕΚΡΙΜΕΝΑ αιτήματα για τη συγκεκριμένη ημερομηνία
-        approved_requests = conn.execute(
-            "SELECT * FROM car_requests WHERE date = ? AND status = 'Εγκρίθηκε'", (date,)
-        ).fetchall()
-
-        # Έλεγχος για επικάλυψη ωρών (Overlap)
-        overlap = False
-        conflicting_driver = ""
-        conflicting_time = ""
-
-        for req in approved_requests:
-            try:
-                # Χωρίζουμε το υπάρχον "HH:MM - HH:MM" σε Από και Έως
-                req_from, req_to = req['time'].split(' - ')
-                
-                # Μαθηματικός έλεγχος επικάλυψης: (Έναρξη1 < Λήξη2) ΚΑΙ (Λήξη1 > Έναρξη2)
-                if time_from < req_to and time_to > req_from:
-                    overlap = True
-                    conflicting_driver = req['driver']
-                    conflicting_time = req['time']
-                    break
-            except:
-                continue
-
-        if overlap:
-            conn.close()
-            flash(f'❌ Το αυτοκίνητο είναι ήδη κλεισμένο από τον/την {conflicting_driver} ({conflicting_time})!', 'danger')
-            return redirect(url_for('index'))
-
-        # Αν δεν υπάρχει επικάλυψη, αποθηκεύουμε κανονικά
         full_time = f"{time_from} - {time_to}"
         conn.execute('INSERT INTO car_requests (driver, date, time, reason) VALUES (?, ?, ?, ?)',
                      (driver, date, full_time, reason))
@@ -204,6 +174,27 @@ def decide_request(request_id, action):
     
     conn = get_db_connection()
     conn.execute('UPDATE car_requests SET status = ? WHERE id = ?', (status, request_id))
+    
+    if action == 'approve':
+        approved_req = conn.execute('SELECT * FROM car_requests WHERE id = ?', (request_id,)).fetchone()
+        if approved_req:
+            try:
+                app_from, app_to = approved_req['time'].split(' - ')
+                pending_reqs = conn.execute(
+                    "SELECT * FROM car_requests WHERE date = ? AND status = 'Εκκρεμεί' AND id != ?",
+                    (approved_req['date'], request_id)
+                ).fetchall()
+                
+                for req in pending_reqs:
+                    try:
+                        req_from, req_to = req['time'].split(' - ')
+                        if app_from < req_to and app_to > req_from:
+                            conn.execute("UPDATE car_requests SET status = 'Απορρίφθηκε' WHERE id = ?", (req['id'],))
+                    except:
+                        continue
+            except:
+                pass
+
     conn.commit()
     conn.close()
     return redirect(url_for('parents_dashboard'))
