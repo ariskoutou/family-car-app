@@ -43,6 +43,15 @@
             border: 1px solid rgba(255, 255, 255, 0.08);
             border-radius: 16px; 
             box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            color: #f8f9fa;
+        }
+
+        .card h2 {
+            color: #ffffff !important;
+        }
+
+        .text-muted {
+            color: #cbd5e1 !important;
         }
 
         /* Στυλ για τα Avatars των Οδηγών */
@@ -104,7 +113,7 @@
 
     <div class="container mb-5 animate-card">
         <div class="card p-4">
-            <h2 class="fw-bold mb-4"><i class="fa-solid fa-gauge-high me-2 text-warning"></i>Εκκρεμή Αιτήματα προς Έγκριση</h2>
+            <h2 class="fw-bold mb-4 text-white"><i class="fa-solid fa-gauge-high me-2 text-warning"></i>Εκκρεμή Αιτήματα προς Έγκριση</h2>
             
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -130,7 +139,7 @@
                             </td>
                             <td><i class="fa-solid fa-calendar-day me-1 text-muted"></i> {{ req.date }}</td>
                             <td class="fw-semibold"><i class="fa-solid fa-clock me-1 text-muted"></i> {{ req.time }}</td>
-                            <td class="text-muted">{{ req.reason }}</td>
+                            <td class="text-light">{{ req.reason }}</td>
                             <td class="text-center">
                                 <a href="/admin/decide/{{ req.id }}/approve" class="btn btn-success btn-sm me-2 fw-bold">
                                     <i class="fa-solid fa-check me-1"></i> Έγκριση
