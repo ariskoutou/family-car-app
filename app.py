@@ -1,7 +1,7 @@
 import os
 import sqlite3
 import json
-from datetime import datetime, date as dt_date
+from datetime import datetime, date as dt_date, timedelta
 from flask import Flask, render_template, request, redirect, url_for, flash
 
 app = Flask(__name__)
@@ -115,19 +115,31 @@ def calendar_page():
         text_color = '#000000' if r['status'] == 'Εκκρεμεί' else '#ffffff'
         
         try:
-            time_start = r['time'].split(' - ')[0]
+            time_start, time_end = r['time'].split(' - ')
             start_datetime = f"{r['date']}T{time_start}"
+            
+            # Αν η ώρα λήξης είναι μικρότερη/ίση από την έναρξη (π.χ. 00:00), περνάει στην επόμενη μέρα
+            if time_end <= time_start:
+                next_day = (datetime.strptime(r['date'], '%Y-%m-%d') + timedelta(days=1)).strftime('%Y-%m-%d')
+                end_datetime = f"{next_day}T{time_end}"
+            else:
+                end_datetime = f"{r['date']}T{time_end}"
         except:
             start_datetime = r['date']
+            end_datetime = None
 
-        events.append({
+        event_data = {
             'title': f"{r['driver']} ({r['time']})",
             'start': start_datetime,
             'description': r['reason'],
             'backgroundColor': color,
             'borderColor': color,
             'textColor': text_color
-        })
+        }
+        if end_datetime:
+            event_data['end'] = end_datetime
+
+        events.append(event_data)
         
     return render_template('calendar.html', events_json=json.dumps(events))
 
